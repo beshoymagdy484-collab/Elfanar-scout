@@ -14,6 +14,7 @@ main{padding:14px 16px}.c{background:var(--cd);border:1px solid var(--ln);border
 .b.ok{background:var(--g);color:#fff}.b.au{background:var(--au);border-color:var(--au);color:#0f2240}.b.no{background:var(--rd);border-color:var(--rd);color:#fff}.b.w{width:100%}
 .t{display:inline-block;padding:6px 12px;border-radius:12px;border:1px solid var(--mu);font-size:12px;font-weight:700;color:var(--mu);background:#fff}.t[data-a]{cursor:pointer}.t.on{background:var(--au);border-color:var(--au);color:#0f2240}.t.red{background:var(--rd);border-color:var(--rd);color:#fff}
 .av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#DCE8F2;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--g);flex:none}
+.bg{background:var(--rd);color:#fff;border-radius:9px;font-size:10px;padding:1px 6px;margin-right:3px}
 td,th{padding:6px;border-bottom:1px solid var(--ln);text-align:right}
 @media print{nav,.lo,.b,#toast,body::before{display:none!important}body{padding-bottom:0}}
 input,textarea{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--ln);border-radius:10px;padding:8px 12px;margin-bottom:8px;font:15px Cairo,sans-serif;background:#fff;color:var(--ink)}
@@ -38,8 +39,8 @@ const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const lastFri=(d=new Date())=>add(d,-((d.getDay()+2)%7));
 const arD=d=>d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS=[['att','الحضور'],['kids','الأولاد'],['pat','الطلايع'],['vis','الافتقاد'],['ch','الصيحات']];
-const S={tab:'att',view:null,form:{},q:'',date:lastFri(),kids:[],patrols:[],chants:[],bt:[],kb:[],att:{},attRows:[],vis:{},people:{},prof:[],pts:[],vh:[]};
+const TABS=[['att','الحضور'],['kids','الأولاد'],['pat','الطلايع'],['vis','الافتقاد'],['ch','الصيحات'],['nt','التنبيهات']];
+const S={tab:'att',view:null,form:{},q:'',date:lastFri(),kids:[],patrols:[],chants:[],bt:[],kb:[],att:{},attRows:[],vis:{},people:{},prof:[],pts:[],vh:[],nt:[],ntr:[],ntp:[],cfg:{}};
 let me=null,admin=false,ready=false;
 const ym=()=>fmt(new Date()).slice(0,7);
 // دورة الافتقاد: من الجمعة 12 ص لحد الأربع 9 م، وبعدها مقفولة لحد الجمعة الجاية
@@ -55,7 +56,17 @@ const mineKids=()=>kidsA().filter(k=>k.servant_id===me.id||(admin&&!k.servant_id
 const warn=()=>{if(!ready||closed())return'';const ms=deadline()-new Date();if(ms>864e5)return'';const my=mineKids().filter(k=>!S.vis[k.id]);if(!my.length)return'';return `<div class="c" style="margin:10px 16px 0;border-color:var(--rd)"><b style="color:var(--rd)">فاضل حوالي ${Math.max(1,Math.ceil(ms/36e5))} ساعة على قفل الافتقاد</b><small>لسه عندك ${my.length} أولاد ماتفتقدوش</small></div>`};
 const B=(l,a,k='',x='')=>`<button class="b ${k}" data-a="${a}" ${x}>${l}</button>`;
 const T=(l,on,a,x='')=>`<span class="t${on?' on':''}"${a?` data-a="${a}" ${x}`:''}>${esc(l)}</span>`;
-const H=(t,s)=>`<header><img class="lg" src="${LOGO}" alt=""><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${me?'<button class="lo" data-a="acct">حسابي</button><button class="lo" data-a="out">خروج</button>':''}</header>${S.dirty&&admin&&ready?`<div class="c r" style="margin:10px 16px 0"><div class="f"><b>اتغيرت بيانات</b><small>نزّل نسخة Excel محدّثة</small></div>${B('تنزيل','xl','au')}</div>`:''}${warn()}`;
+const H=(t,s)=>`<header><img class="lg" src="${LOGO}" alt=""><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${me?'<button class="lo" data-a="acct">حسابي</button><button class="lo" data-a="out">خروج</button>':''}</header>${S.dirty&&admin&&ready?`<div class="c r" style="margin:10px 16px 0"><div class="f"><b>اتغيرت بيانات</b><small>نزّل نسخة Excel محدّثة</small></div>${B('تنزيل','xl','au')}</div>`:''}${warn()}${pinBar()}`;
+const NK={news:'إعلان',meeting:'اجتماع',task:'مطلوب',alert:'تنبيه مهم'};
+const ntLive=n=>!n.expires_at||new Date(n.expires_at)>new Date();
+const unreadNt=()=>me?S.nt.filter(n=>ntLive(n)&&!S.ntr.some(r=>r.notice_id===n.id&&r.user_id===me.id)).length:0;
+const visPending=()=>{if(!ready||closed())return 0;const ms=deadline()-new Date();return ms>864e5?0:mineKids().filter(k=>!S.vis[k.id]).length};
+const bdg=k=>{const n=k==='nt'?unreadNt():k==='vis'?visPending():0;return n?`<span class="bg">${n}</span>`:''};
+const pinBar=()=>{if(!ready||(S.tab==='nt'&&!S.view))return'';return S.nt.filter(n=>n.pinned&&ntLive(n)).slice(0,2).map(n=>`<div class="c r" style="margin:10px 16px 0;border-color:var(--rd)"><div class="f"><b style="color:var(--rd)">${esc(n.title)}</b><small>${esc((n.body||'').slice(0,90))}</small></div>${B('فتح','tab','','data-t="nt"')}</div>`).join('')};
+const dtAr=d=>new Date(d).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+const toLocalIn=d=>{if(!d)return'';const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,16)};
+const b64u=t=>{const r=atob((t+'='.repeat((4-t.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const toB64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const em=t=>`<div class="e">${t}</div>`;
 const kidsA=()=>S.kids.filter(k=>k.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
 const pn=id=>S.patrols.find(p=>p.id===id)?.name||'بدون طليعة',nm=id=>S.people[id]||'—';
@@ -65,9 +76,9 @@ const bOf=k=>S.kb.filter(x=>x.kid_id===k.id).map(x=>x.badge_id);
 
 async function load(){
  const since=fmt(add(new Date(),-120)),vs=add(new Date(),-180).toISOString();
- const R=await Promise.all([sb.from('kids').select('*'),sb.from('patrols').select('*'),sb.from('chants').select('*'),sb.from('badge_types').select('*'),sb.from('kid_badges').select('*'),sb.from('attendance').select('*').gte('day',since),sb.from('visits').select('*').gte('visited_at',vs),sb.from('profiles').select('*'),sb.from('points').select('*')]);
- R.slice(0,8).forEach(r=>{if(r.error)throw r.error});const[k,p,c,bt,kb,a,v,pr,pt]=R.map(r=>r.data);
- Object.assign(S,{kids:k,patrols:p,chants:c,bt,kb,attRows:a,prof:pr,pts:pt||[],vh:v});S.att={};a.forEach(r=>S.att[r.day+'_'+r.kid_id]=r.present);
+ const R=await Promise.all([sb.from('kids').select('*'),sb.from('patrols').select('*'),sb.from('chants').select('*'),sb.from('badge_types').select('*'),sb.from('kid_badges').select('*'),sb.from('attendance').select('*').gte('day',since),sb.from('visits').select('*').gte('visited_at',vs),sb.from('profiles').select('*'),sb.from('points').select('*'),sb.from('notices').select('*'),sb.from('notice_reads').select('*'),sb.from('notice_replies').select('*'),sb.from('app_config').select('*')]);
+ R.slice(0,8).forEach(r=>{if(r.error)throw r.error});const[k,p,c,bt,kb,a,v,pr,pt,nt,ntr,ntp,cf]=R.map(r=>r.data);
+ Object.assign(S,{kids:k,patrols:p,chants:c,bt,kb,attRows:a,prof:pr,pts:pt||[],vh:v,nt:nt||[],ntr:ntr||[],ntp:ntp||[],cfg:Object.fromEntries((cf||[]).map(r=>[r.key,r.value]))});S.att={};a.forEach(r=>S.att[r.day+'_'+r.kid_id]=r.present);
  S.vis={};v.filter(r=>new Date(r.visited_at)>=cycleStart()).forEach(r=>S.vis[r.kid_id]=r);S.people={};pr.forEach(r=>S.people[r.id]=r.name||'خادم');
 }
 
@@ -111,9 +122,9 @@ return H('تقرير الشهر',arD(new Date()))+`<main><div class="c"><b>ال�
 <div class="c"><b>لم يُفتقدوا هذا الأسبوع</b><small>${un.map(k=>esc(k.name)).join('، ')||'مفيش'}</small></div>
 <div class="r">${B('طباعة / حفظ PDF','print','au f')}${B('رجوع','back','f')}</div></main>`}
 
-function staffV(){return H('إدارة الخدام')+`<main>${S.prof.map(p=>`<div class="c"><input data-f="sn_${p.id}" value="${esc(S.form['sn_'+p.id]??p.name)}"><div class="r">${T(p.role==='admin'?'أدمن':'خادم',p.role==='admin')}${p.id!==me.id?B(p.role==='admin'?'خليه خادم':'خليه أدمن','togrole','',`data-id="${p.id}"`):''}${B('حفظ الاسم','savename','au',`data-id="${p.id}"`)}</div></div>`).join('')}<small style="margin-bottom:10px">لإضافة خادم جديد: Supabase ثم Authentication ثم Add user</small>${B('رجوع','back','w')}</main>`}
+function staffV(){return H('إدارة الخدام')+`<main>${S.prof.map(p=>`<div class="c"><input data-f="sn_${p.id}" value="${esc(S.form['sn_'+p.id]??p.name)}"><input data-f="sp_${p.id}" inputmode="tel" placeholder="رقم الواتساب (اختياري)" value="${esc(S.form['sp_'+p.id]??p.phone??'')}"><div class="r">${T(p.role==='admin'?'أدمن':'خادم',p.role==='admin')}${p.id!==me.id?B(p.role==='admin'?'خليه خادم':'خليه أدمن','togrole','',`data-id="${p.id}"`):''}${B('حفظ الاسم','savename','au',`data-id="${p.id}"`)}</div></div>`).join('')}<small style="margin-bottom:10px">لإضافة خادم جديد: Supabase ثم Authentication ثم Add user</small>${B('رجوع','back','w')}</main>`}
 
-function acctV(){return H('حسابي',esc(S.people[me.id]||''))+`<main><div class="c"><b>تغيير كلمة السر</b><div style="height:8px"></div><input type="password" data-f="np" placeholder="كلمة السر الجديدة (٦ حروف على الأقل)"><input type="password" data-f="np2" placeholder="أعد كتابتها">${B('حفظ كلمة السر','setpw','au w')}</div><div class="c"><b>تثبيت على الموبايل</b><small style="margin:4px 0 8px">آيفون: افتح الصفحة في Safari، اضغط زرار المشاركة ثم Add to Home Screen. أندرويد: من قايمة Chrome اختار Install app أو Add to Home screen.</small>${B('تثبيت التطبيق','install','w')}</div>${B('رجوع','back','w')}</main>`}
+function acctV(){return H('حسابي',esc(S.people[me.id]||''))+`<main><div class="c"><b>تغيير كلمة السر</b><div style="height:8px"></div><input type="password" data-f="np" placeholder="كلمة السر الجديدة (٦ حروف على الأقل)"><input type="password" data-f="np2" placeholder="أعد كتابتها">${B('حفظ كلمة السر','setpw','au w')}</div><div class="c"><b>تثبيت على الموبايل</b><small style="margin:4px 0 8px">آيفون: افتح الصفحة في Safari، اضغط زرار المشاركة ثم Add to Home Screen. أندرويد: من قايمة Chrome اختار Install app أو Add to Home screen.</small>${B('تثبيت التطبيق','install','w')}</div>${pushCard()}${B('رجوع','back','w')}</main>`}
 
 function visV(){const v=k=>S.vis[k.id],ks=kidsA();
 const my=ks.filter(k=>k.servant_id===me.id||(admin&&!k.servant_id));
@@ -121,15 +132,32 @@ const mine=`<div class="c"><b>${admin?'أولادي: ':''}افتقدت ${my.filt
 const al=(admin?ks:my).map(k=>[k,streak(k)]).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]),alH=al.length?`<div class="c" style="border-color:var(--rd)"><b style="color:var(--rd)">غياب متكرر</b>${al.map(([k,n])=>`<small>${esc(k.name)}: غايب ${n} جمعات ورا بعض</small>`).join('')}</div>`:'';
 if(!admin)return H('افتقاد أولادي',stat())+`<main>${alH}${mine}</main>`;
 const gs=[...Object.entries(S.people).map(([id,n])=>({id,n})),{id:'',n:'بدون خادم'}].map(g=>({...g,ks:ks.filter(k=>(k.servant_id||'')===g.id)})).filter(g=>g.ks.length),dn=ks.filter(v).length;
-return H('متابعة الافتقاد',stat())+`<main>${alH}${mine}<b style="display:block;margin:16px 0 8px">متابعة كل الخدام</b><div class="c"><b>تم افتقاد ${dn} من ${ks.length}</b><small>${ks.length-dn} أولاد لسه محدش افتقدهم</small></div>${gs.map(g=>{const d=g.ks.filter(v),l=g.ks.filter(k=>!v(k));return `<div class="c"><div class="r"><div class="f"><b>${esc(g.n)}</b><small>افتقد ${d.length} من ${g.ks.length}</small></div>${l.length&&closed()?'<span class="t red">'+l.length+' لم يُفتقدوا</span>':T(l.length?l.length+' باقي':'تم',!l.length)}</div>${d.length?`<small style="margin-top:8px">افتقدهم: ${d.map(k=>esc(k.name)+' ('+esc(nm(v(k).servant_id))+')').join('، ')}</small>`:''}${l.length?`<small style="margin-top:6px;color:var(--rd)">لم يُفتقدوا: ${l.map(k=>esc(k.name)).join('، ')}</small>`:''}</div>`}).join('')}</main>`}
+return H('متابعة الافتقاد',stat())+`<main>${alH}${mine}<b style="display:block;margin:16px 0 8px">متابعة كل الخدام</b><div class="c"><b>تم افتقاد ${dn} من ${ks.length}</b><small>${ks.length-dn} أولاد لسه محدش افتقدهم</small></div>${(()=>{const pend=gs.filter(g=>g.id&&g.ks.some(k=>!v(k)));if(!pend.length)return'';const msg='تذكير الافتقاد (بيتقفل الأربع ٩ مساءً):\n'+pend.map(g=>g.n+': '+g.ks.filter(k=>!v(k)).length+' أولاد').join('\n');return `<a class="b w" style="text-decoration:none;display:flex;align-items:center;justify-content:center;margin-bottom:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">ذكّر الكل في جروب واتساب</a>`})()}${gs.map(g=>{const d=g.ks.filter(v),l=g.ks.filter(k=>!v(k));return `<div class="c"><div class="r"><div class="f"><b>${esc(g.n)}</b><small>افتقد ${d.length} من ${g.ks.length}</small></div>${l.length&&closed()?'<span class="t red">'+l.length+' لم يُفتقدوا</span>':T(l.length?l.length+' باقي':'تم',!l.length)}</div>${d.length?`<small style="margin-top:8px">افتقدهم: ${d.map(k=>esc(k.name)+' ('+esc(nm(v(k).servant_id))+')').join('، ')}</small>`:''}${l.length?`<small style="margin-top:6px;color:var(--rd)">لم يُفتقدوا: ${l.map(k=>esc(k.name)).join('، ')}</small>`:''}${l.length&&g.id?remBtn(g,l):''}</div>`}).join('')}</main>`}
+
+function ntV(){const total=S.prof.length,list=S.nt.filter(n=>admin||ntLive(n)).sort((a,b)=>(b.pinned-a.pinned)||String(b.created_at).localeCompare(String(a.created_at)));
+return H('تنبيهات الخدمة','إعلانات ومواعيد ومطلوب من الخدام')+`<main>${admin?B('+ تنبيه جديد','ntnew','au w','style="margin-bottom:10px"'):''}${list.map(n=>ntCard(n,total)).join('')||em('مفيش تنبيهات لسه.')}</main>`}
+function ntCard(n,total){const exp=!ntLive(n),mine=S.ntp.find(r=>r.notice_id===n.id&&r.user_id===me.id),rd=S.ntr.filter(r=>r.notice_id===n.id),rp=S.ntp.filter(r=>r.notice_id===n.id),nmOf=id=>esc(nm(id)),
+share=`<a class="b f" style="text-decoration:none;display:flex;align-items:center;justify-content:center" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('*'+NK[n.kind]+': '+n.title+'*\n'+(n.body||'')+(n.event_at?'\nالموعد: '+dtAr(n.event_at):'')+(n.place?'\nالمكان: '+n.place:''))}">مشاركة على واتساب</a>`;
+let act='',st='';
+if(n.kind==='meeting'&&!exp)act=`<div class="r" style="margin-top:8px">${B('هحضر','ntrep',mine?.reply==='yes'?'ok f':'f',`data-n="${n.id}" data-v="yes"`)}${B('مش هقدر','ntrep',mine?.reply==='no'?'no f':'f',`data-n="${n.id}" data-v="no"`)}</div>`;
+if(n.kind==='task'&&!exp)act=`<div class="r" style="margin-top:8px">${B(mine?'تم، اتعمل':'اضغط لما تخلّص','ntrep',mine?'ok w':'w',`data-n="${n.id}" data-v="done"`)}</div>`;
+if(admin){const yes=rp.filter(r=>r.reply==='yes'),no=rp.filter(r=>r.reply==='no'),dn=rp.filter(r=>r.reply==='done'),nr=S.prof.filter(p=>!rd.some(r=>r.user_id===p.id)),op=S.ntOpen===n.id;
+st=`<small style="margin-top:8px">قرأه ${rd.length} من ${total}${n.kind==='meeting'?' · هيحضر '+yes.length+' · مش هيقدر '+no.length:''}${n.kind==='task'?' · خلّص '+dn.length:''}</small>${op?`<small>ماقرأوش: ${nr.map(p=>esc(p.name)).join('، ')||'—'}</small>${n.kind==='meeting'?`<small>هيحضروا: ${yes.map(r=>nmOf(r.user_id)).join('، ')||'—'}</small><small>مش هيقدروا: ${no.map(r=>nmOf(r.user_id)).join('، ')||'—'}</small>`:''}${n.kind==='task'?`<small>خلّصوا: ${dn.map(r=>nmOf(r.user_id)).join('، ')||'—'}</small>`:''}`:''}<div class="r" style="margin-top:8px">${B(op?'إخفاء التفاصيل':'التفاصيل','ntopen','',`data-n="${n.id}"`)}${B('تعديل','ntedit','',`data-n="${n.id}"`)}${B(n.pinned?'إلغاء التثبيت':'تثبيت','ntpin','',`data-n="${n.id}"`)}${B('مسح','ntdel','no',`data-n="${n.id}"`)}</div>`}
+return `<div class="c"${n.pinned&&!exp?' style="border-color:var(--rd)"':''}><div class="r">${T(NK[n.kind]||n.kind,n.kind==='alert')}${n.pinned?T('مثبّت',1):''}${exp?'<span class="t red">منتهي</span>':''}</div><b style="display:block;margin-top:8px">${esc(n.title)}</b>${n.body?`<small style="white-space:pre-wrap">${esc(n.body)}</small>`:''}${n.event_at?`<small>الموعد: ${dtAr(n.event_at)}${n.place?' · المكان: '+esc(n.place):''}</small>`:''}${act}<div class="r" style="margin-top:8px">${share}</div>${st}</div>`}
+function ntF(){const f=S.form,k=f.nk||'news',chip=(v,l)=>T(l,k===v,'nkpick',`data-v="${v}"`);
+return H(f.id?'تعديل التنبيه':'تنبيه جديد')+`<main><b>النوع</b><div class="r" style="margin:8px 0 12px">${Object.entries(NK).map(([v,l])=>chip(v,l)).join('')}</div><input data-f="nt" placeholder="العنوان" value="${esc(f.nt||'')}"><textarea data-f="nb" rows="4" placeholder="التفاصيل (اختياري)">${esc(f.nb||'')}</textarea>${k==='meeting'?`<label style="display:block"><small>موعد الاجتماع</small><input type="datetime-local" data-f="nw" value="${esc(f.nw||'')}"></label><input data-f="np" placeholder="المكان" value="${esc(f.np||'')}">`:''}<label style="display:block"><small>يختفي تلقائياً بعد (اختياري)</small><input type="datetime-local" data-f="nx" value="${esc(f.nx||'')}"></label><div class="r" style="margin-bottom:12px"><b class="f">تثبيت فوق كل الصفحات</b>${T(f.npin?'مثبّت':'غير مثبّت',f.npin,'ntpinf')}</div>${f.id?'':`<div class="r" style="margin-bottom:12px"><b class="f">إرسال إشعار على الموبايل</b>${T(f.nsend===false?'لأ':'أيوه',f.nsend!==false,'ntsendf')}</div>`}<div class="r">${B('حفظ','ntsave','ok f')}${B('إلغاء','cancel','f')}</div></main>`}
+const pushCard=()=>{const sup='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window,perm=sup?Notification.permission:'',st=!sup?'المتصفح ده مش بيدعم الإشعارات. على الآيفون ثبّت الموقع على الشاشة الرئيسية الأول (iOS ١٦.٤ أو أحدث).':!S.cfg.vapid_public?'الأدمن لسه ماجهزش الإشعارات.':perm==='granted'?'مفعّلة على الجهاز ده.':perm==='denied'?'مرفوضة، فعّلها من إعدادات المتصفح أو الموبايل.':'لسه ما اتفعّلتش.';
+return `<div class="c"><b>إشعارات الموبايل</b><small style="margin:4px 0 8px">${st}</small>${sup&&S.cfg.vapid_public?B('تفعيل الإشعارات على الجهاز ده','pushon','au w'):''}</div>${admin?`<div class="c"><b>إعداد الإشعارات (للأدمن)</b><small style="margin:4px 0 8px">${S.cfg.vapid_public?'مفاتيح الإشعارات جاهزة.':'لازم تجهّز المفاتيح مرة واحدة.'}</small>${S.cfg.vapid_public?B('إرسال إشعار تجريبي ليّ','pushtest','w')+'<div style="height:8px"></div>'+B('جرّب تذكير الافتقاد الآن','pushrem','w'):B('تجهيز مفاتيح الإشعارات','pushsetup','au w')}</div>`:''}`};
+const remBtn=(g,l)=>{const pr=S.prof.find(x=>x.id===g.id),msg='تذكير: لسه عندك '+l.length+' أولاد ماتفتقدوش، والافتقاد بيتقفل الأربع ٩ مساءً: '+l.map(k=>k.name).join('، ');return pr?.phone?`<a class="b f" style="text-decoration:none;display:flex;align-items:center;justify-content:center;margin-top:8px" target="_blank" rel="noopener" href="${wa(pr.phone)}?text=${encodeURIComponent(msg)}">ذكّره على واتساب</a>`:B('ذكّره على واتساب','nophone','w','style="margin-top:8px"')};
+async function markRead(){const un=S.nt.filter(n=>ntLive(n)&&!S.ntr.some(r=>r.notice_id===n.id&&r.user_id===me.id));if(!un.length)return;const rows=un.map(n=>({notice_id:n.id,user_id:me.id}));try{await q(sb.from('notice_reads').upsert(rows,{onConflict:'notice_id,user_id',ignoreDuplicates:true}));rows.forEach(r=>S.ntr.push(r));render()}catch(e){}}
 
 function chV(){return H('الصيحات الكشفية')+`<main>${admin?B('+ إضافة صيحة جديدة','chnew','au w','style="margin-bottom:10px"'):'<small style="margin-bottom:10px">إضافة ومسح الصيحات للأدمن بس</small>'}${S.chants.map(c=>`<div class="c"><div class="r"><b class="f">${esc(c.title)}</b>${admin?B('تعديل','chedit','',`data-c="${c.id}"`)+B('مسح','chdelq','no',`data-c="${c.id}"`):''}</div><small style="white-space:pre-wrap">${esc(c.body)}</small></div>`).join('')||em('مفيش صيحات لسه.')}</main>`}
 function chF(){const f=S.form;return H(f.id?'تعديل الصيحة':'صيحة جديدة')+`<main><input data-f="t" placeholder="اسم الصيحة" value="${esc(f.t||'')}"><textarea data-f="b" rows="8" placeholder="نص الصيحة">${esc(f.b||'')}</textarea><div class="r">${B('حفظ','chsave','ok f')}${B('إلغاء','cancel','f')}</div>${f.id?B('حذف الصيحة','chdel','no w','style="margin-top:10px"'):''}</main>`}
 
 function render(){const v=S.view;
 if(!ready){$('#app').innerHTML=me===null&&S.loaded?loginV():$('#app').innerHTML;$('#nav').innerHTML='';return}
-$('#app').innerHTML=v?.t==='kid'?kidV(v.id):v?.t==='form'?formV():v?.t==='chant'?chF():v?.t==='acct'?acctV():v?.t==='staff'?staffV():v?.t==='report'?repV():v?.t==='audit'?auditV():v?.t==='imp'?impV():{att:attV,kids:kidsV,pat:patV,vis:visV,ch:chV}[S.tab]();
-$('#nav').innerHTML=TABS.map(([k,l])=>`<div class="${S.tab===k?'on':''}" data-a="tab" data-t="${k}"><i></i>${l}</div>`).join('');
+$('#app').innerHTML=v?.t==='kid'?kidV(v.id):v?.t==='form'?formV():v?.t==='chant'?chF():v?.t==='acct'?acctV():v?.t==='staff'?staffV():v?.t==='report'?repV():v?.t==='audit'?auditV():v?.t==='ntf'?ntF():v?.t==='imp'?impV():{att:attV,kids:kidsV,pat:patV,vis:visV,ch:chV,nt:ntV}[S.tab]();
+$('#nav').innerHTML=TABS.map(([k,l])=>`<div class="${S.tab===k?'on':''}" data-a="tab" data-t="${k}"><i></i>${l}${bdg(k)}</div>`).join('');
 if(S.tab==='kids'&&!v&&S.q&&document.activeElement===document.body){const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
 
 const auto=()=>{try{return localStorage.getItem('ab')==='1'}catch(e){return false}};
@@ -150,7 +178,7 @@ const fixPh=p=>/^1\d{9}$/.test(p)?'0'+p:p;
 const wa=n=>{let d=String(n).replace(/\D/g,'');if(d.startsWith('0'))d='20'+d.slice(1);return 'https://wa.me/'+d};
 const bdays=()=>{const t=new Date();t.setHours(0,0,0,0);return kidsA().filter(k=>k.birth_date).map(k=>{const b=new Date(k.birth_date+'T00:00:00');let n=new Date(t.getFullYear(),b.getMonth(),b.getDate());if(n<t)n=new Date(t.getFullYear()+1,b.getMonth(),b.getDate());return{k,d:Math.round((n-t)/864e5),age:n.getFullYear()-b.getFullYear()}}).filter(x=>x.d<=7).sort((a,b)=>a.d-b.d)};
 const bdCard=()=>{const l=bdays();return l.length?`<div class="c"><b>أعياد ميلاد الأسبوع</b>${l.map(x=>`<small>${esc(x.k.name)} · ${x.d===0?'النهارده':x.d===1?'بكرة':'بعد '+x.d+' أيام'} · هيبقى ${x.age} سنة</small>`).join('')}</div>`:''};
-const TB={kids:'ولد',patrols:'طليعة',chants:'صيحة',points:'نقاط',profiles:'خادم',visits:'افتقاد'},OP={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'مسح'};
+const TB={kids:'ولد',patrols:'طليعة',chants:'صيحة',points:'نقاط',profiles:'خادم',visits:'افتقاد',notices:'تنبيه'},OP={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'مسح'};
 const FL={name:'الاسم',code:'الرقم',age:'السن',birth_date:'تاريخ الميلاد',school_year:'السنة الدراسية',address:'العنوان',phone:'التليفون',guardian_name:'ولي الأمر',guardian_phone:'تليفون ولي الأمر',confession_father:'أب الاعتراف',has_scarf:'الفولار',patrol_id:'الطليعة',servant_id:'الخادم',active:'الحالة',role:'الصلاحية',leader_name:'المسؤول',title:'العنوان',body:'النص',pts:'النقاط',note:'الملاحظة'};
 function auditV(){const kn=Object.fromEntries(S.kids.map(k=>[k.id,k.name]));return H('سجل التعديلات','آخر ١٠٠ تعديل')+`<main>${S.audit.map(a=>{const n=a.new_data||{},o=a.old_data||{},lab=a.label||(a.tbl==='visits'?kn[n.kid_id||o.kid_id]:'')||'',ch=a.op==='UPDATE'?Object.keys(n).filter(k=>JSON.stringify(n[k])!==JSON.stringify(o[k])&&FL[k]).map(k=>FL[k]).join('، '):'';return `<div class="c"><b>${OP[a.op]||a.op} ${TB[a.tbl]||a.tbl}${lab?': '+esc(lab):''}</b><small>${new Date(a.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(nm(a.user_id))}${ch?' · '+esc(ch):''}</small></div>`}).join('')||em('مفيش تعديلات مسجلة لسه.')}${B('رجوع','back','w')}</main>`}
 const ageFrom=d=>{const b=new Date(d+'T00:00:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
@@ -179,6 +207,26 @@ doimp:W(async()=>{const{ok}=S.imp,have=new Map(S.patrols.map(p=>[NR(p.name),p.id
  ok.forEach(k=>k.badges.forEach(b=>{const id=bt.get(NR(b));if(id)kb.push({kid_id:idOf[String(k.code)],badge_id:id})}));
  if(kb.length)await q(sb.from('kid_badges').insert(kb));S.view=null;S.imp=null;toast('تم استيراد '+ok.length+' ولد')}),
 acct:()=>{S.view={t:'acct'};S.form={}},staff:()=>{S.view={t:'staff'};S.form={}},report:()=>{S.view={t:'report'}},print:()=>window.print(),
+ntnew:()=>{S.form={nk:'news',nsend:true};S.view={t:'ntf'}},
+nkpick:d=>{S.form.nk=d.v;if(d.v==='alert')S.form.npin=true},ntpinf:()=>{S.form.npin=!S.form.npin},ntsendf:()=>{S.form.nsend=S.form.nsend===false},
+ntedit:d=>{const n=S.nt.find(x=>x.id===d.n);S.form={id:n.id,nk:n.kind,nt:n.title,nb:n.body,nw:toLocalIn(n.event_at),np:n.place||'',nx:toLocalIn(n.expires_at),npin:n.pinned};S.view={t:'ntf'}},
+ntopen:d=>{S.ntOpen=S.ntOpen===d.n?null:d.n},nophone:()=>{throw{message:'ضيف رقم الخادم من إدارة الخدام الأول'}},
+ntsave:W(async()=>{const f=S.form;if(!f.nt?.trim())throw{message:'اكتب العنوان'};const k=f.nk||'news';if(k==='meeting'&&!f.nw)throw{message:'اختار موعد الاجتماع'};
+ const row={kind:k,title:f.nt.trim(),body:f.nb||'',event_at:k==='meeting'&&f.nw?new Date(f.nw).toISOString():null,place:k==='meeting'?(f.np||null):null,pinned:!!f.npin,expires_at:f.nx?new Date(f.nx).toISOString():null};
+ if(f.id)await q(sb.from('notices').update(row).eq('id',f.id));else{const r=await q(sb.from('notices').insert(row).select('id').single());
+  if(f.nsend!==false)sb.functions.invoke('notify',{body:{notice_id:r.id}}).then(x=>{if(x.error)toast('اتحفظ التنبيه لكن الإشعار ما اتبعتش (راجع إعداد الإشعارات)')}).catch(()=>{})}
+ S.form={};S.view=null}),
+ntpin:W(d=>q(sb.from('notices').update({pinned:!S.nt.find(x=>x.id===d.n).pinned}).eq('id',d.n))),
+ntdel:W(async d=>{if(confirm('مسح التنبيه؟'))await q(sb.from('notices').delete().eq('id',d.n))}),
+ntrep:W(async d=>{const my=S.ntp.find(r=>r.notice_id===d.n&&r.user_id===me.id);if(my&&my.reply===d.v&&d.v==='done')await q(sb.from('notice_replies').delete().eq('notice_id',d.n).eq('user_id',me.id));else await q(sb.from('notice_replies').upsert({notice_id:d.n,user_id:me.id,reply:d.v},{onConflict:'notice_id,user_id'}))}),
+async pushon(){if(!('serviceWorker' in navigator)||!('PushManager' in window))throw{message:'المتصفح ده مش بيدعم الإشعارات. على الآيفون ثبّت الموقع على الشاشة الرئيسية الأول'};if(!S.cfg.vapid_public)throw{message:'الأدمن لسه ماجهزش الإشعارات'};
+ if(await Notification.requestPermission()!=='granted')throw{message:'لازم توافق على الإشعارات'};const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.cfg.vapid_public)}),j=sub.toJSON();
+ await q(sb.from('push_subs').upsert({user_id:me.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'}));toast('تم تفعيل الإشعارات على الجهاز ده')},
+async pushsetup(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey),pub=new Uint8Array(65);pub[0]=4;pub.set(b64u(j.x),1);pub.set(b64u(j.y),33);
+ const{error}=await sb.rpc('set_push_keys',{pub:toB64u(pub),priv:j.d});if(error)throw error;await load();toast('تم تجهيز مفاتيح الإشعارات')},
+async pushtest(){const r=await sb.functions.invoke('notify',{body:{mode:'test'}});if(r.error)throw{message:'الدالة مش شغالة. راجع خطوات إعداد Edge Function'};toast('اتبعت إشعار تجريبي لأجهزتك')},
+async pushrem(){if(!confirm('هيتبعت تذكير الافتقاد دلوقتي للخدام اللي عندهم أولاد ماتفتقدوش. تكمل؟'))return;const r=await sb.functions.invoke('notify',{body:{mode:'reminder',force:true}});if(r.error)throw{message:'الدالة مش شغالة. راجع خطوات إعداد Edge Function'};toast('اتبعت التذكير')},
 toggarch:()=>{S.showArch=!S.showArch},
 arch:W(async d=>{if(confirm('أرشفة الولد؟ مش هيظهر في الحضور والقوايم، وتقدر ترجّعه من الأرشيف.')){await q(sb.from('kids').update({active:false}).eq('id',d.k));S.view=null}}),
 unarch:W(d=>q(sb.from('kids').update({active:true}).eq('id',d.k))),
@@ -186,11 +234,11 @@ audit:async()=>{S.audit=await q(sb.from('audit_log').select('*').order('at',{asc
 install:async()=>{if(window._ip){window._ip.prompt()}else toast('على الآيفون: من Safari اضغط زرار المشاركة ثم Add to Home Screen')},
 async setpw(){const f=S.form;if((f.np||'').length<6)throw{message:'كلمة السر لازم ٦ حروف على الأقل'};if(f.np!==f.np2)throw{message:'الكلمتين مش متطابقتين'};const{error}=await sb.auth.updateUser({password:f.np});if(error)throw error;S.form={};S.recovery=false;toast('تم تغيير كلمة السر')},
 async forgot(){const e=(S.form.em||'').trim();if(!e)throw{message:'اكتب إيميلك فوق الأول'};const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});if(error)throw error;toast('بعتنالك لينك على الإيميل لتغيير كلمة السر')},
-savename:W(async d=>{const n=(S.form['sn_'+d.id]??S.people[d.id]??'').trim();if(!n)throw{message:'اكتب الاسم'};await q(sb.from('profiles').update({name:n}).eq('id',d.id));delete S.form['sn_'+d.id]}),
+savename:W(async d=>{const n=(S.form['sn_'+d.id]??S.people[d.id]??'').trim();if(!n)throw{message:'اكتب الاسم'};await q(sb.from('profiles').update({name:n,phone:String(S.form['sp_'+d.id]??S.prof.find(x=>x.id===d.id)?.phone??'').trim()||null}).eq('id',d.id));delete S.form['sn_'+d.id];delete S.form['sp_'+d.id]}),
 togrole:W(async d=>{const p=S.prof.find(x=>x.id===d.id);await q(sb.from('profiles').update({role:p.role==='admin'?'servant':'admin'}).eq('id',d.id))}),
 addpts:W(async d=>{const v=prompt('عدد النقاط (اكتب رقم سالب للخصم)');if(v===null)return;const n=parseInt(v.replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)),10);if(!n)throw{message:'اكتب رقم صحيح'};const r=prompt('السبب (اختياري)');await q(sb.from('points').insert({patrol_id:d.p,pts:n,reason:(r||'').trim()||null}))}),
 delpts:W(d=>q(sb.from('points').delete().eq('id',d.id))),
-autobk:()=>{try{localStorage.setItem('ab',auto()?'0':'1')}catch(e){}},tab:d=>{S.tab=d.t;S.view=null;S.form={}},dd:d=>{S.date=add(S.date,+d.n)},open:d=>{S.view={t:'kid',id:d.k}},back:()=>{S.view=null},
+autobk:()=>{try{localStorage.setItem('ab',auto()?'0':'1')}catch(e){}},tab:d=>{S.tab=d.t;S.view=null;S.form={};if(d.t==='nt')markRead()},dd:d=>{S.date=add(S.date,+d.n)},open:d=>{S.view={t:'kid',id:d.k}},back:()=>{S.view=null},
 cancel:()=>{S.view=S.form.id&&S.form.name!==undefined?{t:'kid',id:S.form.id}:null;S.form={}},add:()=>{S.form={servant:me.id};S.view={t:'form'}},
 edit:d=>{const k=S.kids.find(x=>x.id===d.k);S.form={id:k.id,code:k.code||'',name:k.name,bd:k.birth_date||'',age:k.age||'',yr:k.school_year||'',addr:k.address||'',phone:k.phone||'',gn:k.guardian_name||'',gp:k.guardian_phone||'',conf:k.confession_father||'',photo:k.photo||'',scarf:!!k.has_scarf,patrol:k.patrol_id||'',servant:k.servant_id||'',badges:bOf(k)};S.view={t:'form'}},
 pick:d=>{S.form[d.f]=S.form[d.f]===d.v?'':d.v},scarf:()=>{S.form.scarf=!S.form.scarf},fbadge:d=>{const a=S.form.badges||[];S.form.badges=a.includes(d.b)?a.filter(x=>x!==d.b):[...a,d.b]},
@@ -219,7 +267,7 @@ document.addEventListener('change',async e=>{if(e.target.id!=='xl'||!e.target.fi
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='pw')A.login()});
 
 async function boot(){try{const{data:{session}}=await sb.auth.getSession();S.loaded=true;if(!session){me=null;ready=false;return render()}
- const{data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).single();me={id:session.user.id,name:p?.name};admin=p?.role==='admin';await load();ready=true;if(S.recovery){S.view={t:'acct'};toast('اكتب كلمة سر جديدة')}render()}
+ const{data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).single();me={id:session.user.id,name:p?.name};admin=p?.role==='admin';await load();ready=true;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});if(location.hash==='#nt')S.tab='nt';if(S.recovery){S.view={t:'acct'};toast('اكتب كلمة سر جديدة')}render()}
  catch(x){S.loaded=true;$('#app').innerHTML=em('تعذر الاتصال بقاعدة البيانات. اتأكد من الرابط والمفتاح في أول الملف.')}}
 boot();
 </script></body></html>
